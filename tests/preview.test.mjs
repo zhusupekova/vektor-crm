@@ -17,5 +17,14 @@ test('Vektor renders and responds to navigation', async (t) => {
   await page.locator('body').getByText('Клиенты CRM', { exact: false }).first().waitFor();
   await page.getByRole('button', { name: 'Клиенты CRM' }).first().click();
   await page.getByText('Студия Север', { exact: false }).first().waitFor();
+  await page.getByRole('button', {name: 'Задачи', exact:true}).first().click();
+  const select = page.getByLabel('Статус задачи Собрать прототип').first();
+  await select.selectOption('review');
+  await page.waitForFunction(() => sessionStorage.getItem('vektor:tasks:v1')?.includes('review'));
+  await page.getByRole('button', {name:'Сбросить демо'}).click();
+  await page.waitForFunction(() => !sessionStorage.getItem('vektor:tasks:v1'));
+  await page.goto(new URL('api-docs/', server.resolvedUrls.local[0]).href);
+  await page.locator('.opblock').first().waitFor();
+  assert.equal(await page.locator('.opblock').count(), 20);
   assert.deepEqual(errors, []);
 });

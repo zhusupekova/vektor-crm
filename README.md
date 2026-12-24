@@ -12,18 +12,34 @@ Team CRM with task permissions, project tracking and an audit log. React, Expres
 
 ## Walkthrough
 
-A project manager can follow a client from the account list to a project and its assigned tasks. Try the client and project tabs in the read-only demo.
+A project manager can follow a client from the account list to a project and its assigned tasks. Try the client and project tabs in the interactive demo.
 
 ## Code guide
 
-- [Read-only responses for the static demo](src/lib/demo.ts)
+- [Session-scoped responses for the static demo](src/lib/demo.ts)
 - [20 authenticated Express routes and task-level permissions](server.ts)
 - [PostgreSQL queries, workspace seeds and role updates](src/db/queries.ts)
 - [Zod schemas for API inputs](src/shared/validation.ts)
 
+## Run the full demo
+
+```sh
+docker compose up --build
+```
+
+Open [localhost on port 4311](http://127.0.0.1:4311/). Use sample data only. Stop with `docker compose down`.
+
+Pick a sandbox role to try the Express API against PostgreSQL. The role selector is restricted to the local demo configuration. The [public task preview](https://zhusupekova.github.io/Vektor/) stores changes in one tab. [Swagger UI](https://zhusupekova.github.io/Vektor/api-docs/) documents 20 authenticated operations. Use the local API link after selecting a role to send requests.
+
+![Workflow](docs/diagrams/workflow.png)
+
+[Editable diagram](docs/diagrams/workflow.drawio) · [Build and coverage reports](https://github.com/zhusupekova/vektor-crm/actions/workflows/verify.yml)
+
+CI checks the production build, runs tests and starts the Docker stack. The Node coverage report covers modules loaded by Node tests. Chrome behavior is checked separately. A successful main build produces a Pages release artifact.
+
 ## Run locally
 
-Use Node.js 22.13 or newer and npm.
+Use Node.js 24.12 or newer and npm.
 
 ```sh
 npm ci
@@ -34,7 +50,7 @@ Open the local URL printed by the development server.
 
 The default development and build commands use fixture data. For the full server, copy `.env.example` to `.env` and configure a disposable PostgreSQL database and a Firebase project with Google sign-in. Set the owner UID before the first login. Configure Firebase Admin using Application Default Credentials. Keep service credentials outside the web root.
 
-Apply the schema to an empty local database with `npx drizzle-kit push --config=src/db/drizzle.config.ts`, then run `npm run dev:server`. Use separate database accounts for schema management and application access.
+Apply the schema to an empty local database with `psql -v ON_ERROR_STOP=1 -d YOUR_DATABASE -f docs/init.sql`, then run `npm run dev:server`. Use separate database accounts for schema management and application access.
 
 ## Verification
 

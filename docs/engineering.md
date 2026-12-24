@@ -27,4 +27,4 @@ The rollback test installs a constraint in the isolated schema to reject an audi
 
 ## Boundary
 
-The public preview uses fixtures. The tests cover one workspace and task writes. They do not establish tenant isolation, real identity-provider availability or database performance under load.
+The public preview stores task changes in session storage. The local Compose demo uses PostgreSQL. The tests cover one workspace and task writes. They do not establish tenant isolation, real identity-provider availability or database performance under load.

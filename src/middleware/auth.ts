@@ -1,10 +1,26 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { DecodedIdToken } from 'firebase-admin/auth';
 import { adminAuth } from '../lib/firebase-admin.ts';
 import { getOrCreateDbUser, type DbUser } from '../db/queries.ts';
 
+import { randomUUID } from 'node:crypto';
+export const localDemo = process.env.LOCAL_SANDBOX === 'true' &&
+  process.env.SQL_DB_NAME === 'vektor_demo' && process.env.SQL_HOST === 'postgres';
+type Identity = { uid: string; email?: string; name?: string };
+const demoSessions = new Map<string, Identity>();
+
+export function openDemoSession(role: 'admin' | 'member') {
+  if (!localDemo) throw new Error('Sandbox disabled');
+  const token = randomUUID();
+  if (demoSessions.size >= 32) demoSessions.delete([...demoSessions.keys()][0]);
+  demoSessions.set(token, {
+    uid: 'sandbox-' + role, email: role + '@example.org',
+    name: role === 'admin' ? 'Алия · Администратор' : 'Данияр · Участник',
+  });
+  return token;
+}
+
 export interface AuthRequest extends Request {
-  user?: DecodedIdToken;
+  user?: Identity;
   dbUser?: DbUser;
 }
 
@@ -26,7 +42,11 @@ export const requireAuth = async (
   }
 
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
+    const decoded = localDemo ? demoSessions.get(token) : await adminAuth.verifyIdToken(token);
+    if (!decoded) {
+      res.status(401).json({ error: 'Сессия завершена' });
+      return;
+    }
     req.user = decoded;
     req.dbUser = await getOrCreateDbUser({
       uid: decoded.uid,

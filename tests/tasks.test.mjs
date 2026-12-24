@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { Client } from 'pg';
 import 'tsx/esm';
 
@@ -17,9 +17,7 @@ test('task API and PostgreSQL audit trail', { skip: !url }, async t => {
     await client.end();
   });
   await client.query('SET search_path TO ' + schema);
-  const ddl = execFileSync('node_modules/.bin/drizzle-kit', [
-    'export', '--dialect', 'postgresql', '--schema', './src/db/schema.ts',
-  ], { encoding: 'utf8' });
+  const ddl = readFileSync(new URL('../docs/init.sql', import.meta.url), 'utf8');
   await client.query(ddl.replaceAll('"public".', ''));
   const config = client.connectionParameters;
   Object.assign(process.env, {

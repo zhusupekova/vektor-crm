@@ -4,7 +4,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { requireAdmin, requireAuth, type AuthRequest } from './src/middleware/auth.ts';
+import { localDemo, openDemoSession, requireAdmin, requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import {
   createClientRecord,
   createProjectRecord,
@@ -42,6 +42,18 @@ const __dirname = path.dirname(__filename);
 
 export const app = express();
 app.use(express.json({ limit: '1mb' }));
+
+app.disable('x-powered-by');
+app.get('/api/health', (_req, res) => res.json({ ok: true }));
+if (localDemo) {
+  app.post('/api/sandbox', (req, res) => {
+    if (!req.is('application/json') || !['admin', 'member'].includes(req.body?.role)) {
+      res.sendStatus(400);
+      return;
+    }
+    res.set('Cache-Control', 'no-store').json({ token: openDemoSession(req.body.role) });
+  });
+}
 
 function parsePositiveId(raw: string | undefined): number | null {
   const num = Number(raw);
@@ -500,7 +512,7 @@ async function startServer() {
   }
 
   const port = Number(process.env['PORT'] || 3000);
-  app.listen(port, '127.0.0.1', () => {
+  app.listen(port, localDemo ? '0.0.0.0' : '127.0.0.1', () => {
     console.log(`Vektor server listening on http://127.0.0.1:${port}`);
   });
 }

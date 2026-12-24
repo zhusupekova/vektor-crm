@@ -17,7 +17,7 @@ import { OverviewView } from './components/OverviewView.tsx';
 import { ProjectsView } from './components/ProjectsView.tsx';
 import { TasksView } from './components/TasksView.tsx';
 import { TeamRbacView } from './components/TeamRbacView.tsx';
-import { auth, authFetch, logOut } from './lib/firebase.ts';
+import { sandbox, startDemo, authFetch, logOut, auth } from './lib/firebase.ts';
 import { ROLE_LABELS, type DbUserProfile } from './types/app.ts';
 
 type WorkspaceTab = 'overview' | 'clients' | 'projects' | 'tasks' | 'team';
@@ -77,6 +77,11 @@ export default function App() {
       });
       return;
     }
+    if (sandbox) {
+      if (sessionStorage.getItem('vektor-session')) void syncProfile();
+      setAuthReady(true);
+      return;
+    }
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
@@ -97,7 +102,20 @@ export default function App() {
     );
   }
 
-  if (!firebaseUser && import.meta.env.MODE !== 'pages') {
+  if (sandbox && !sessionStorage.getItem('vektor-session')) {
+    return <main className="min-h-screen grid place-items-center bg-slate-50 p-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-8 max-w-md shadow-sm">
+        <h1 className="font-bold text-3xl">Vektor</h1>
+        <p className="my-5 text-slate-600">Локальная демоверсия · PostgreSQL. Выберите роль для проверки прав доступа. Используйте только тестовые данные.</p>
+        {['admin', 'member'].map(role => <button key={role} className="block w-full rounded-xl bg-blue-700 p-3 text-white my-2"
+          onClick={() => startDemo(role).catch(() => setSyncError('Не удалось открыть демо'))}>
+          {role === 'admin' ? 'Администратор' : 'Участник'}</button>)}
+        <p role="alert">{syncError}</p>
+      </section>
+    </main>;
+  }
+
+  if (!sandbox && !firebaseUser && import.meta.env.MODE !== 'pages') {
     return <AuthLanding externalError={syncError} />;
   }
 
@@ -301,6 +319,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
+            <a className="text-sm font-medium text-blue-700" href={import.meta.env.BASE_URL + 'api-docs/'} target={sandbox ? '_self' : '_blank'} rel="noreferrer">API</a>
             {showPrimaryAction && (
               <button
                 type="button"
@@ -316,6 +335,15 @@ export default function App() {
 
         <main className="flex-1 p-4 lg:p-8">
           <div className="mx-auto max-w-7xl">
+            {import.meta.env.MODE === 'pages' && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-950">
+                <span>Демо · Изменения задач сохраняются в этой вкладке.</span>
+                <button className="font-semibold underline" onClick={() => {
+                  sessionStorage.removeItem('vektor:tasks:v1');
+                  location.reload();
+                }}>Сбросить демо</button>
+              </div>
+            )}
             {activeTab === 'overview' && (
               <OverviewView onNavigate={(tab) => setActiveTab(tab)} />
             )}

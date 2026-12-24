@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: workspace
+      POSTGRES_PASSWORD: local-demo-only
+      POSTGRES_DB: vektor_demo
+    volumes:
+      - ./docs/init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U workspace -d vektor_demo -h localhost"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  web:
+    build: .
+    ports: ["127.0.0.1:4311:3000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LOCAL_SANDBOX: "true"
+      FIREBASE_OWNER_UID: sandbox-admin
+      SQL_HOST: postgres
+      SQL_DB_NAME: vektor_demo
+      SQL_USER: workspace
+      SQL_PASSWORD: local-demo-only
+volumes:
+  data:

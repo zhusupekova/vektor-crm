@@ -99,7 +99,7 @@ export function AuthLanding({ externalError }: AuthLandingProps) {
                 <ArrowRight className="h-4 w-4" />
               </button>
               <span className="text-xs text-slate-500">
-                Первый вход автоматически назначает роль администратора и инициализирует демо-данные
+                Роль администратора назначается владельцу, указанному в настройках сервера
               </span>
             </div>
           </div>
