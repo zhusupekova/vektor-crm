@@ -1,3 +1,4 @@
+import { changeTask, createTaskRecord } from './src/db/taskWrites.ts';
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
@@ -7,13 +8,10 @@ import { requireAdmin, requireAuth, type AuthRequest } from './src/middleware/au
 import {
   createClientRecord,
   createProjectRecord,
-  createTaskRecord,
   deleteClientRecord,
   deleteProjectRecord,
-  deleteTaskRecord,
   getDashboardOverview,
   getSchemaCounts,
-  getTaskById,
   listAuditLogs,
   listClientOptions,
   listClients,
@@ -23,7 +21,6 @@ import {
   listTeamUsers,
   updateClientRecord,
   updateProjectRecord,
-  updateTaskRecord,
   updateUserRoleAndDepartment,
 } from './src/db/queries.ts';
 import {
@@ -43,7 +40,7 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const app = express();
+export const app = express();
 app.use(express.json({ limit: '1mb' }));
 
 function parsePositiveId(raw: string | undefined): number | null {
@@ -355,23 +352,6 @@ app.patch('/api/tasks/:id', requireAuth, async (req: AuthRequest, res) => {
   }
 
   try {
-    const existing = await getTaskById(id);
-    if (!existing) {
-      res.status(404).json({ error: 'Задача не найдена' });
-      return;
-    }
-
-    const currentUser = req.dbUser!;
-    const isOwnerOrAssignee =
-      existing.assigneeId === currentUser.id || existing.createdById === currentUser.id;
-    if (currentUser.role !== 'admin' && !isOwnerOrAssignee) {
-      res.status(403).json({
-        error:
-          'Недостаточно прав: участник может изменять только назначенные ему или созданные им задачи',
-      });
-      return;
-    }
-
     const parsed = taskPayloadSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -381,8 +361,14 @@ app.patch('/api/tasks/:id', requireAuth, async (req: AuthRequest, res) => {
       return;
     }
 
-    const updated = await updateTaskRecord(id, parsed.data, currentUser.id);
-    res.json({ item: updated });
+    const result = await changeTask(id, req.dbUser!.id, { action: 'update', payload: parsed.data });
+    if (result.status !== 200) {
+      res.status(result.status).json({
+        error: result.status === 404 ? 'Задача не найдена' : 'Недостаточно прав',
+      });
+      return;
+    }
+    res.json({ item: result.item });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Ошибка сервера';
     res.status(500).json({ error: message });
@@ -397,22 +383,14 @@ app.delete('/api/tasks/:id', requireAuth, async (req: AuthRequest, res) => {
   }
 
   try {
-    const existing = await getTaskById(id);
-    if (!existing) {
-      res.status(404).json({ error: 'Задача не найдена' });
-      return;
-    }
-
-    const currentUser = req.dbUser!;
-    if (currentUser.role !== 'admin' && existing.createdById !== currentUser.id) {
-      res.status(403).json({
-        error: 'Недостаточно прав: удалять задачи может только администратор или автор задачи',
+    const result = await changeTask(id, req.dbUser!.id, { action: 'delete' });
+    if (result.status !== 200) {
+      res.status(result.status).json({
+        error: result.status === 404 ? 'Задача не найдена' : 'Недостаточно прав',
       });
       return;
     }
-
-    const deleted = await deleteTaskRecord(id, currentUser.id);
-    res.json({ deletedId: deleted?.id });
+    res.json({ deletedId: result.item.id });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Ошибка сервера';
     res.status(500).json({ error: message });
@@ -527,7 +505,7 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
+if (process.argv[1] === __filename) startServer().catch((err) => {
   console.error('Failed to start server:', err);
   process.exit(1);
 });
