@@ -1,5 +1,9 @@
 # Vektor
 
+[![Verify](https://github.com/zhusupekova/vektor-crm/actions/workflows/verify.yml/badge.svg)](https://github.com/zhusupekova/vektor-crm/actions/workflows/verify.yml)
+
+[Engineering notes · Task permissions and rollback](docs/engineering.md) · [Tests](tests/tasks.test.mjs)
+
 Team CRM with task permissions, project tracking and an audit log. React, Express and PostgreSQL.
 
 [Live demo](https://zhusupekova.github.io/Vektor/) · [Portfolio](https://zhusupekova.github.io/) · [Browser test](tests/preview.test.mjs)
