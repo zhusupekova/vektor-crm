@@ -12,7 +12,11 @@ Team CRM with task permissions, project tracking and an audit log. React, Expres
 
 ## Walkthrough
 
-A project manager can follow a client from the account list to a project and its assigned tasks. Try the client and project tabs in the interactive demo.
+1. Open **Задачи** (Tasks) in the public demo and change a task status.
+2. Return to **Обзор** (Overview) to compare the completion count. **Сбросить демо** resets the sample workspace.
+3. For the database path, [run the local stack](#run-the-full-demo). Compare the [transaction](src/db/taskWrites.ts) with the [rollback test](tests/tasks.test.mjs).
+
+The PostgreSQL suite skips when `TEST_DATABASE_URL` is unset. CI runs it against a disposable database.
 
 ## Code guide
 
