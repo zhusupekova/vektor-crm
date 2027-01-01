@@ -52,6 +52,20 @@ test('task API and PostgreSQL audit trail', { skip: !url }, async t => {
   assert.equal(response.status, 201);
   const { item } = await response.json();
   const path = 'tasks/' + item.id;
+  await t.test('invalid task payloads are rejected without writes', async () => {
+    const taskCount = (await client.query('SELECT count(*)::int AS n FROM tasks')).rows[0].n;
+    const logCount = (await client.query('SELECT count(*)::int AS n FROM activity_logs')).rows[0].n;
+    const before = (await client.query('SELECT title, status FROM tasks WHERE id=$1', [item.id])).rows[0];
+    assert.equal((await call('author', 'tasks', 'POST', { ...body, title: '  ' })).status, 400);
+    assert.equal((await call('author', 'tasks', 'POST', { ...body, status: 'unknown' })).status, 400);
+    assert.equal((await call('author', 'tasks', 'POST', { ...body, estimateHours: 0 })).status, 400);
+    assert.equal((await call('author', 'tasks', 'POST', { ...body, dueDate: 'not-a-date' })).status, 400);
+    assert.equal((await call('owner', path, 'PATCH', { ...body, title: '  ', status: 'done' })).status, 400);
+    assert.deepEqual((await client.query('SELECT title, status FROM tasks WHERE id=$1', [item.id])).rows[0], before);
+    assert.equal((await client.query('SELECT count(*)::int AS n FROM tasks')).rows[0].n, taskCount);
+    assert.equal((await client.query('SELECT count(*)::int AS n FROM activity_logs')).rows[0].n, logCount);
+  });
+  
   await t.test('unrelated member cannot edit or read privileged logs', async () => {
     assert.equal((await call('other', path, 'PATCH', body)).status, 403);
     assert.equal((await call('other', 'audit-logs')).status, 403);
